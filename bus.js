@@ -1,14 +1,21 @@
+const path = require('node:path');
+
+const busArbids  = require(path.join(__dirname, 'bus-arbids.js'));
+const busModules = require(path.join(__dirname, 'bus-modules.js'));
+
+const busData = require(path.join(__dirname, '../lib/bus-data.js'));
+
 const bus_object = {
-	arbids  : require('bus-arbids'),  // CANBUS ARBIDs
-	cmds    : null,                   // IBUS/KBUS shared commands
-	data    : require('bus-data'),    // Data sender/router (based on dst)
-	modules : require('bus-modules'), // DBUS/IBUS/KBUS module IDs
+	arbids  : busArbids,  // CANBUS ARBIDs
+	cmds    : null,       // IBUS/KBUS shared commands
+	data    : busData,    // Data sender/router (based on dst)
+	modules : busModules, // DBUS/IBUS/KBUS module IDs
 };
 
 
 switch (app_intf) {
 	case 'client' : {
-		bus_object.cmds = require('bus-cmds'); // IBUS/KBUS shared commands
+		bus_object.cmds = require(path.join(__dirname, '../lib/bus-cmds.js')); // IBUS/KBUS shared commands
 	}
 }
 
