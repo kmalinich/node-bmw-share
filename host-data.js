@@ -1,9 +1,9 @@
 const os = require('os');
 
-let system_temp;
+let systemTemp;
 
 // Determine supporting library to load
-function get_host_data_type() {
+function getHostDataType() {
 	switch (process.arch + process.platform) {
 		case 'armlinux' : return 'pi-temperature';
 
@@ -14,98 +14,27 @@ function get_host_data_type() {
 // Check if we can get temp data
 function check() {
 	// Don't check the logic twice, and only notify the first time
-	if (host_data.check_result !== null) return host_data.check_result;
+	if (host_data.checkResult !== null) return host_data.checkResult;
 
 	// Save check result
 	switch (process.arch + process.platform) {
-		case 'armlinux' : host_data.check_result = true; break;
-		default         : host_data.check_result = false;
+		case 'armlinux' : host_data.checkResult = true; break;
+		default         : host_data.checkResult = false;
 	}
 
 	// Save host type
 	host_data.type = get_host_data_type();
 
 	// Load appropriate temperature library
-	system_temp = require(host_data.type);
+	systemTemp = require(host_data.type);
 
-	log.lib('Check passed: ' + host_data.check_result + ', type: ' + host_data.type);
+	log.lib('Check passed: ' + host_data.checkResult + ', type: ' + host_data.type);
 
-	return host_data.check_result;
-}
-
-// Init all host data
-function init(init_callback = null) {
-	// Don't run on all nodes
-	if (app_intf !== 'client') {
-		log.lib('Initialized');
-
-		typeof init_callback === 'function' && process.nextTick(init_callback);
-
-		return;
-	}
-
-	init_listeners();
-
-	log.lib('Initialized');
-
-	typeof init_callback === 'function' && process.nextTick(init_callback);
-	init_callback = undefined;
-
-	const cpus = os.cpus();
-	const load = os.loadavg();
-
-	const free_pct = num.round2(os.freemem() * 100 / os.totalmem());
-
-	const load_pct = num.round2(load[0] * 100 / cpus.length);
-
-	status.system = {
-		type : app_intf || null,
-		intf : app_intf || null,
-
-		up : os.uptime(),
-
-		temperature : null,
-
-		cpu : {
-			arch  : os.arch(),
-			count : cpus.length,
-			load,
-			load_pct,
-			model : cpus[0].model,
-			speed : cpus[0].speed,
-		},
-
-		host : {
-			full  : os.hostname(),
-			short : os.hostname().split('.')[0],
-		},
-
-		memory : {
-			free  : os.freemem(),
-			total : os.totalmem(),
-			free_pct,
-		},
-
-		os : {
-			platform : os.platform(),
-			type     : os.type(),
-			release  : os.release(),
-		},
-	};
-
-	check();
-	refresh_temperature();
-	init_listeners();
-	refresh();
-	broadcast();
-
-	log.lib('Initialized');
-
-	typeof init_callback === 'function' && process.nextTick(init_callback);
+	return host_data.checkResult;
 }
 
 // Cancel timeouts
-function term(term_callback = null) {
+function term() {
 	if (host_data.timeout.broadcast !== null) {
 		clearTimeout(host_data.timeout.broadcast);
 		host_data.timeout.broadcast = null;
@@ -121,8 +50,6 @@ function term(term_callback = null) {
 	}
 
 	log.lib('Terminated');
-
-	typeof term_callback === 'function' && process.nextTick(term_callback);
 }
 
 // Get+save RPi temp
@@ -134,7 +61,7 @@ function refresh_temperature() {
 
 	if (host_data.type !== 'pi-temperature') return;
 
-	system_temp.measure((error, value) => {
+	systemTemp.measure((error, value) => {
 		if (typeof error === 'undefined' || error === null) {
 			const temp_value = Math.round(value);
 			// Only output temperature message if over 65 C
@@ -197,14 +124,71 @@ function refresh() {
 	host_data.timeout.refresh = setTimeout(refresh, config.system.host_data.refresh_interval);
 }
 
+
 // Send this host's data to connected services to update them
 function send() {
 	// log.lib('Sending host data');
 	socket.send('host-connect', status.system);
 }
 
+
+function init() {
+	// Don't run on all nodes
+	if (app_intf !== 'client') return;
+
+	const cpus = os.cpus();
+	const load = os.loadavg();
+
+	const free_pct = num.round2(os.freemem() * 100 / os.totalmem());
+
+	const load_pct = num.round2(load[0] * 100 / cpus.length);
+
+	status.system = {
+		type : app_intf || null,
+		intf : app_intf || null,
+
+		up : os.uptime(),
+
+		temperature : null,
+
+		cpu : {
+			arch  : os.arch(),
+			count : cpus.length,
+			load,
+			load_pct,
+			model : cpus[0].model,
+			speed : cpus[0].speed,
+		},
+
+		host : {
+			full  : os.hostname(),
+			short : os.hostname().split('.')[0],
+		},
+
+		memory : {
+			free  : os.freemem(),
+			total : os.totalmem(),
+			free_pct,
+		},
+
+		os : {
+			platform : os.platform(),
+			type     : os.type(),
+			release  : os.release(),
+		},
+	};
+
+	check();
+	refresh_temperature();
+	initListeners();
+	refresh();
+	broadcast();
+
+	log.lib('Initialized');
+}
+
 // Configure event listeners
-function init_listeners() {
+function initListeners() {
 	// socket.on('recv-host-data-request', send);
 
 	// Send this host's data on server connection
@@ -218,8 +202,8 @@ function init_listeners() {
 
 module.exports = {
 	// Variables
-	check_result : null,
-	type         : null,
+	checkResult : null,
+	type        : null,
 
 	timeout : {
 		broadcast : null,
@@ -230,7 +214,7 @@ module.exports = {
 	broadcast,
 	check,
 	init,
-	init_listeners,
+	initListeners,
 	refresh,
 	send,
 	term,
