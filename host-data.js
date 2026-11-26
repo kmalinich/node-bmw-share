@@ -23,7 +23,7 @@ function check() {
 	}
 
 	// Save host type
-	host_data.type = get_host_data_type();
+	host_data.type = getHostDataType();
 
 	// Load appropriate temperature library
 	systemTemp = require(host_data.type);
